@@ -1,29 +1,69 @@
-"""One-line entry: my alarm clock texts me after the fifth snooze."""
+"""Fifth snooze entry.
 
-from pathlib import Path
+Prints one alarm-clock roast. The line is built from checked
+fragments so the question, the broken sunrise promise, and the
+blanket punchline each stay intact and exactly worded.
+"""
 
-MAX_CHARS = 139
-OUTPUT_PATH = Path("/output/entry.txt")
-LINE = (
-    "Fifth snooze? Last night you swore we'd run at sunrise; now "
-    "you're in a custody battle with a blanket."
+from __future__ import annotations
+
+import sys
+
+# Three beats carry the joke: disbelief at the snooze count, the
+# solemn promise made last night, and the blanket custody fight.
+QUESTION = "Fifth snooze?"
+PROMISE = "Last night you swore we'd run at sunrise"
+PUNCHLINE = "now you're in a custody battle with a blanket"
+
+EXPECTED = (
+    "Fifth snooze? Last night you swore we'd run at sunrise; "
+    "now you're in a custody battle with a blanket."
 )
 
 
-def check(text: str) -> str:
-    """Return the entry only if it fits the one-line gate."""
-    assert text == text.strip(), "entry must not have surrounding space"
-    assert "\n" not in text, "entry must be one line"
-    assert 1 <= len(text) <= MAX_CHARS, f"entry exceeds {MAX_CHARS} characters"
+def clean_fragment(fragment: str, name: str) -> str:
+    """Return a fragment, rejecting empty, padded, or doubled spaces."""
+    if not isinstance(fragment, str):
+        raise TypeError(f"{name} must be a string")
+    cleaned = fragment.strip()
+    if not cleaned or cleaned != fragment or "  " in cleaned:
+        raise ValueError(f"{name} must be non-empty, unpadded, single-spaced")
+    return cleaned
+
+
+def build_roast() -> str:
+    """Assemble the roast with its question and semicolon intact."""
+    question = clean_fragment(QUESTION, "question")
+    promise = clean_fragment(PROMISE, "promise")
+    punchline = clean_fragment(PUNCHLINE, "punchline")
+    if not question.endswith("?"):
+        raise ValueError("question must end with a question mark")
+    for name, fragment in (("promise", promise), ("punchline", punchline)):
+        if fragment.endswith((".", ";", ",")):
+            raise ValueError(f"{name} must not carry trailing punctuation")
+    # The semicolon contrasts last night's ambition with this surrender.
+    return f"{question} {promise}; {punchline}."
+
+
+def check_roast(text: str) -> str:
+    """Verify wording, punctuation, and both joke beats before display."""
+    if text != EXPECTED or text.count("?") != 1 or text.count(";") != 1:
+        raise ValueError(f"unexpected roast text: {text!r}")
+    if "run at sunrise" not in text or not text.endswith("with a blanket."):
+        raise ValueError("roast must keep the sunrise promise and blanket ending")
     return text
 
 
-def main() -> None:
-    entry = check(LINE)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(entry + "\n", encoding="utf-8")
-    print(entry)
+def main() -> int:
+    """Print the roast and report success to the caller."""
+    try:
+        roast = check_roast(build_roast())
+    except (TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(roast)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
